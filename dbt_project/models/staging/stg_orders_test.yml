@@ -1,0 +1,61 @@
+version: 2
+
+unit_tests:
+  - name: test_stg_orders_b2b_classification_and_dedup
+    description: >
+      Verifies CDC deduplication by updated_at, whitespace trimming, and
+      is_b2b_order classification for BIZWELCOME and wholesale orders.
+    model: stg_orders
+    given:
+      - input: source('raw_ecommerce', 'orders')
+        rows:
+          - order_id: " ORD-100 "
+            customer_id: "CUST-B2B-1"
+            order_timestamp: "2026-10-01 10:00:00"
+            updated_at: "2026-10-01 10:05:00"
+            order_status: "Completed"
+            order_channel: "web"
+            customer_segment: "retail"
+            promo_code: " bizwelcome "
+            gross_amount: 1000
+            discount_amount: 150
+            net_amount: 850
+            is_b2b: false
+          - order_id: "ORD-100"
+            customer_id: "CUST-B2B-1"
+            order_timestamp: "2026-10-01 10:00:00"
+            updated_at: "2026-10-01 10:01:00"
+            order_status: "Completed"
+            order_channel: "web"
+            customer_segment: "retail"
+            promo_code: null
+            gross_amount: 1000
+            discount_amount: 0
+            net_amount: 1000
+            is_b2b: false
+          - order_id: "ORD-200"
+            customer_id: "CUST-RET-2"
+            order_timestamp: "2026-10-01 11:00:00"
+            updated_at: "2026-10-01 11:00:00"
+            order_status: "Completed"
+            order_channel: "web"
+            customer_segment: "retail"
+            promo_code: ""
+            gross_amount: 120
+            discount_amount: 10
+            net_amount: 110
+            is_b2b: false
+    expect:
+      rows:
+        - order_id: "ORD-100"
+          customer_id: "CUST-B2B-1"
+          promo_code: "BIZWELCOME"
+          is_bizwelcome_promo: true
+          is_b2b_order: true
+          net_order_amount: 850
+        - order_id: "ORD-200"
+          customer_id: "CUST-RET-2"
+          promo_code: null
+          is_bizwelcome_promo: false
+          is_b2b_order: false
+          net_order_amount: 110

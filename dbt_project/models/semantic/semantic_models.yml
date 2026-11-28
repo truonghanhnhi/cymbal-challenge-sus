@@ -1,0 +1,65 @@
+version: 2
+
+semantic_models:
+  - name: customer_orders
+    description: >
+      Canonical MetricFlow semantic model over fct_customer_orders. Centralizes
+      entities, time dimensions, B2B/retail segmentation, and additive revenue/order
+      measures so BI tools never hard-code business filters.
+    model: ref('fct_customer_orders')
+    defaults:
+      agg_time_dimension: order_date
+
+    entities:
+      - name: order_id
+        type: primary
+      - name: customer_id
+        type: foreign
+
+    dimensions:
+      - name: order_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: is_b2b_order
+        type: categorical
+      - name: is_retail_order
+        type: categorical
+      - name: order_channel
+        type: categorical
+      - name: customer_segment
+        type: categorical
+      - name: account_type
+        type: categorical
+      - name: promo_code
+        type: categorical
+      - name: is_bizwelcome_promo
+        type: categorical
+      - name: order_status
+        type: categorical
+
+    measures:
+      - name: net_revenue
+        description: Sum of net order revenue after discounts.
+        agg: sum
+        expr: net_order_amount
+      - name: gross_revenue
+        description: Sum of gross order revenue before discounts.
+        agg: sum
+        expr: gross_order_amount
+      - name: discount_amount
+        description: Sum of promotional and contract discounts.
+        agg: sum
+        expr: discount_amount
+      - name: order_count
+        description: Distinct count of orders.
+        agg: count_distinct
+        expr: order_id
+      - name: active_customers
+        description: Distinct count of ordering customers.
+        agg: count_distinct
+        expr: customer_id
+      - name: total_units
+        description: Total units sold across all line items.
+        agg: sum
+        expr: total_units

@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: fct_customer_orders
+    description: >
+      Canonical order-grain fact mart combining order headers, pre-aggregated
+      line-item metrics (1:N fan-out eliminated), and deduplicated customer
+      segment attributes. Partitioned by `order_date` and clustered by
+      `(is_b2b_order, customer_id, promo_code)`.
+    columns:
+      - name: order_id
+        description: Primary key at order grain.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: Foreign key to customer master (`stg_customers`).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: order_timestamp
+        description: UTC timestamp of order placement.
+        data_tests:
+          - not_null
+      - name: order_date
+        description: BigQuery daily partition column derived from order_timestamp.
+        data_tests:
+          - not_null
+      - name: order_status
+        description: Normalized order status.
+        data_tests:
+          - not_null
+      - name: order_channel
+        description: Sales channel (e.g., web, mobile, b2b, wholesale).
+        data_tests:
+          - not_null
+      - name: customer_segment
+        description: Standardized customer segment resolved from customer master and order header.
+        data_tests:
+          - not_null
+      - name: promo_code
+        description: Normalized uppercase promo code applied to the order, if any.
+      - name: is_bizwelcome_promo
+        description: TRUE when `promo_code = 'BIZWELCOME'`.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+              quote: false
+      - name: is_b2b_order
+        description: Canonical wholesale/B2B order indicator.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+              quote: false
+      - name: is_retail_order
+        description: Inverse of `is_b2b_order`, TRUE for standard retail (B2C) orders.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+              quote: false
+      - name: gross_order_amount
+        description: Gross order value before discounts.
+        data_tests:
+          - not_null
+      - name: discount_amount
+        description: Promotional/contract discount amount.
+        data_tests:
+          - not_null
+      - name: net_order_amount
+        description: Net order revenue after discounts.
+        data_tests:
+          - not_null
+      - name: item_line_count
+        description: Count of line items aggregated for the order.
+        data_tests:
+          - not_null
+      - name: total_units
+        description: Total units across all line items in the order.
+        data_tests:
+          - not_null

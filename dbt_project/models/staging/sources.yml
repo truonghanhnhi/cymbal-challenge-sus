@@ -1,0 +1,77 @@
+version: 2
+
+sources:
+  - name: raw_ecommerce
+    description: >
+      Immutable upstream operational and landing tables in BigQuery for Cymbal
+      orders, customers, and line items. Upstream sources remain immutable.
+    database: "{{ env_var('GCP_PROJECT_ID', 'cymbal-challenge-placeholder') }}"
+    schema: "{{ env_var('RAW_DATASET', 'raw_ecommerce') }}"
+    tables:
+      - name: orders
+        description: Raw order header records replicated from operational OLTP / Cloud SQL.
+        columns:
+          - name: order_id
+            description: Primary identifier for the order.
+            data_tests:
+              - not_null
+          - name: customer_id
+            description: Customer account identifier.
+          - name: order_timestamp
+            description: Timestamp when the order was placed.
+          - name: updated_at
+            description: Last modification timestamp for CDC deduplication.
+          - name: order_status
+            description: Current lifecycle status of the order (e.g., completed, shipped, cancelled).
+          - name: order_channel
+            description: Sales channel (e.g., web, mobile, b2b, wholesale).
+          - name: customer_segment
+            description: Upstream segment tag on the order record.
+          - name: promo_code
+            description: Promotional code applied to the order, if any (e.g., BIZWELCOME).
+          - name: gross_amount
+            description: Gross merchandise value before discounts.
+          - name: discount_amount
+            description: Promotional or contract discount amount.
+          - name: net_amount
+            description: Net order revenue after discounts.
+          - name: is_b2b
+            description: Optional upstream boolean indicator for wholesale/B2B orders.
+
+      - name: customers
+        description: Raw customer master records.
+        columns:
+          - name: customer_id
+            description: Primary customer identifier.
+            data_tests:
+              - not_null
+          - name: customer_segment
+            description: Customer commercial segment (retail, b2c, b2b, wholesale).
+          - name: account_type
+            description: Account classification (standard, business, wholesale).
+          - name: created_at
+            description: Customer account creation timestamp.
+          - name: updated_at
+            description: Last record modification timestamp.
+
+      - name: order_items
+        description: Line-item grain order details (1:N relationship to orders).
+        columns:
+          - name: order_item_id
+            description: Unique line-item identifier.
+            data_tests:
+              - not_null
+          - name: order_id
+            description: Foreign key to orders.order_id.
+          - name: product_id
+            description: Product SKU identifier.
+          - name: quantity
+            description: Units purchased on the line item.
+          - name: unit_price
+            description: Unit list price.
+          - name: item_discount_amount
+            description: Line-level discount amount.
+          - name: line_total_amount
+            description: Net line total.
+          - name: updated_at
+            description: Last modification timestamp.

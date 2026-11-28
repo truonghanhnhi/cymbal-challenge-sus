@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: time_spine_daily
+    description: Daily calendar spine for dbt MetricFlow time-series aggregations.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        description: Calendar date at DAY granularity.
+        granularity: day
+        data_tests:
+          - unique
+          - not_null

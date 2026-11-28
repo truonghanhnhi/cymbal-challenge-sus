@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: >
+      Cleaned and deduplicated order header staging view with standardized
+      wholesale/B2B classification (`is_b2b_order`).
+    columns:
+      - name: order_id
+        description: Trimmed, deduplicated primary order identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: Trimmed customer account identifier.
+        data_tests:
+          - not_null
+      - name: order_timestamp
+        description: Parsed UTC order placement timestamp.
+        data_tests:
+          - not_null
+      - name: order_date
+        description: Calendar date derived from `order_timestamp` for BigQuery partitioning.
+        data_tests:
+          - not_null
+      - name: order_status
+        description: Normalized lowercase order status.
+        data_tests:
+          - not_null
+      - name: order_channel
+        description: Normalized lowercase order sales channel.
+      - name: customer_segment
+        description: Normalized lowercase customer segment tag on the order.
+      - name: promo_code
+        description: Normalized uppercase promo code (NULL if blank).
+      - name: is_bizwelcome_promo
+        description: TRUE when the order redeemed the B2B onboarding promo code `BIZWELCOME`.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+              quote: false
+      - name: is_b2b_order
+        description: Canonical boolean flag identifying wholesale/B2B orders.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+              quote: false
+      - name: gross_order_amount
+        description: Gross order revenue before discounts.
+        data_tests:
+          - not_null
+      - name: discount_amount
+        description: Discount amount applied to the order.
+        data_tests:
+          - not_null
+      - name: net_order_amount
+        description: Net order revenue after discounts.
+        data_tests:
+          - not_null
+
+  - name: stg_customers
+    description: Deduplicated customer dimension staging view at customer_id grain.
+    columns:
+      - name: customer_id
+        description: Primary customer identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: is_b2b_customer
+        description: TRUE if the customer account is classified as B2B or wholesale.
+        data_tests:
+          - not_null
+
+  - name: stg_order_items
+    description: Deduplicated order line-item staging view at order_item_id grain.
+    columns:
+      - name: order_item_id
+        description: Primary line-item identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: Parent order identifier.
+        data_tests:
+          - not_null

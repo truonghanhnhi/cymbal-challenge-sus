@@ -1,0 +1,90 @@
+version: 2
+
+unit_tests:
+  - name: test_fct_customer_orders_no_fanout_and_b2b_flag
+    description: >
+      Verifies that joining multiple line items (1:N) to a single order
+      aggregates items cleanly without duplicating order-level net_order_amount,
+      and merges customer-level B2B classification.
+    model: fct_customer_orders
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_orders')
+        rows:
+          - order_id: "ORD-1"
+            customer_id: "C-1"
+            order_timestamp: "2026-10-01 09:00:00"
+            order_date: "2026-10-01"
+            updated_at: "2026-10-01 09:00:00"
+            order_status: "completed"
+            order_channel: "web"
+            customer_segment: "retail"
+            promo_code: null
+            is_bizwelcome_promo: false
+            is_b2b_order: false
+            gross_order_amount: 150
+            discount_amount: 0
+            net_order_amount: 150
+          - order_id: "ORD-2"
+            customer_id: "C-2"
+            order_timestamp: "2026-10-01 10:00:00"
+            order_date: "2026-10-01"
+            updated_at: "2026-10-01 10:00:00"
+            order_status: "completed"
+            order_channel: "web"
+            customer_segment: "retail"
+            promo_code: "BIZWELCOME"
+            is_bizwelcome_promo: true
+            is_b2b_order: true
+            gross_order_amount: 2000
+            discount_amount: 300
+            net_order_amount: 1700
+      - input: ref('stg_order_items')
+        rows:
+          - order_item_id: "OI-1"
+            order_id: "ORD-1"
+            product_id: "SKU-A"
+            quantity: 2
+            unit_price: 50
+            item_discount_amount: 0
+            line_total_amount: 100
+          - order_item_id: "OI-2"
+            order_id: "ORD-1"
+            product_id: "SKU-B"
+            quantity: 1
+            unit_price: 50
+            item_discount_amount: 0
+            line_total_amount: 50
+          - order_item_id: "OI-3"
+            order_id: "ORD-2"
+            product_id: "SKU-C"
+            quantity: 20
+            unit_price: 100
+            item_discount_amount: 300
+            line_total_amount: 1700
+      - input: ref('stg_customers')
+        rows:
+          - customer_id: "C-1"
+            customer_segment: "retail"
+            account_type: "standard"
+            is_b2b_customer: false
+          - customer_id: "C-2"
+            customer_segment: "b2b"
+            account_type: "business"
+            is_b2b_customer: true
+    expect:
+      rows:
+        - order_id: "ORD-1"
+          is_b2b_order: false
+          is_retail_order: true
+          net_order_amount: 150
+          item_line_count: 2
+          total_units: 3
+        - order_id: "ORD-2"
+          is_b2b_order: true
+          is_retail_order: false
+          net_order_amount: 1700
+          item_line_count: 1
+          total_units: 20

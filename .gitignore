@@ -1,0 +1,16 @@
+# Virtual environments & Python caches
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# dbt artifacts & downloaded packages
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+dbt_project/.user.yml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp

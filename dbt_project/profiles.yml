@@ -1,0 +1,21 @@
+cymbal_bigquery:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID', 'cymbal-challenge-placeholder') }}"
+      dataset: "{{ env_var('DBT_DATASET', 'cymbal_analytics_dev') }}"
+      location: US
+      threads: 4
+      timeout_seconds: 300
+      priority: interactive
+    prod:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID', 'cymbal-challenge-placeholder') }}"
+      dataset: "{{ env_var('DBT_DATASET', 'cymbal_analytics_prod') }}"
+      location: US
+      threads: 4
+      timeout_seconds: 300
+      priority: interactive

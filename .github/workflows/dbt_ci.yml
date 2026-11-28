@@ -1,0 +1,71 @@
+name: dbt CI/CD Pipeline
+
+on:
+  pull_request:
+    paths:
+      - "dbt_project/**"
+      - ".github/workflows/dbt_ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "dbt_project/**"
+
+env:
+  DBT_PROJECT_DIR: dbt_project
+  DBT_PROFILES_DIR: dbt_project
+
+jobs:
+  dbt_validate_and_test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dbt-bigquery
+        run: |
+          python -m pip install --upgrade pip
+          pip install dbt-bigquery
+
+      - name: Authenticate to Google Cloud
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Install dbt packages
+        working-directory: ${{ env.DBT_PROJECT_DIR }}
+        run: dbt deps
+
+      - name: Parse dbt models & Semantic Layer
+        working-directory: ${{ env.DBT_PROJECT_DIR }}
+        run: |
+          set -o pipefail
+          mkdir -p ../logs
+          dbt parse --target prod 2>&1 | tee ../logs/ci_run.log
+
+      - name: Compile and build dbt models against BigQuery
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        working-directory: ${{ env.DBT_PROJECT_DIR }}
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          DBT_DATASET: ${{ secrets.DBT_DATASET || 'cymbal_analytics_ci' }}
+        run: |
+          set -o pipefail
+          dbt compile --target prod 2>&1 | tee -a ../logs/ci_run.log
+          dbt build --target prod 2>&1 | tee -a ../logs/ci_run.log
+          cp target/run_results.json ../logs/dbt_run_results.json
+
+      - name: Upload CI logs and artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-ci-evidence
+          path: |
+            logs/ci_run.log
+            logs/dbt_run_results.json
+            dbt_project/target/manifest.json
